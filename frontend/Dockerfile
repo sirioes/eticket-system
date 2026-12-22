@@ -13,10 +13,9 @@ RUN npm run build
 FROM node:24.22.1-bookworm-slim AS runner
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg6.0 \
+    && apt-get upgrade -y \ 
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g npm@11.21.2 \
-    && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
     && groupadd -r app \
     && useradd -r -g app -M -s /usr/sbin/nologin app
 
@@ -26,11 +25,11 @@ ENV PORT=3000
 
 WORKDIR /app
 
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder --chown=app:app /app/public ./public
+COPY --from=builder --chown=app:app /app/.next/standalone ./
+COPY --from=builder --chown=app:app /app/.next/static ./.next/static
 
-RUN chown -R app:app /app
+RUN chown app:app /app
 
 USER app
 

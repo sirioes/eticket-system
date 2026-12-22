@@ -74,6 +74,7 @@
   },
   "overrides": {
     "mariadb": "3.4.7",
-    "mysql2": "3.24.5"
+    "mysql2": "3.24.5",
+    "effect": "3.22.1"
   }
 }
