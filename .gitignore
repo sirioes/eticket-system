@@ -12,7 +12,11 @@ dist/
 # app-specific 
 backend/uploads/
 backend/prisma/users.csv
+uploads/
 
 # OS/editor
 .DS_Store
 .vscode/
+# production
+.env.production
+backups/
