@@ -1,6 +1,6 @@
 # Panduan Deployment
 
-Terakhir diperbarui: 26 Desember 2026.
+Terakhir diperbarui: 28 Desember 2026.
 
 Dokumen ini menjelaskan prosedur umum untuk men-deploy aplikasi ke satu host dengan Docker Compose dan reverse proxy, termasuk migrasi database, backup dan restore, serta rollback. Nilai yang bergantung pada lingkungan (domain, alamat IP, nama user, nama volume) ditulis sebagai placeholder berbentuk `<...>`.
 
@@ -10,7 +10,6 @@ Setiap bagian diberi status supaya pembaca tahu mana yang sudah dijalankan dan m
 
 - **Terverifikasi lokal**: sudah dijalankan di lingkungan produksi simulasi (WSL2 dan Docker Desktop, domain `*.localhost`, sertifikat TLS dari CA internal reverse proxy).
 - **Rancangan**: disusun dari skrip dan dokumentasi resmi, belum pernah dijalankan.
-- **Belum diuji**: prosedur sudah ada, pengujiannya belum dilakukan.
 
 Prosedur pada dokumen ini belum dijalankan di server publik. Bagian yang bergantung pada host publik (DNS, sertifikat TLS publik, firewall server, SSH dari CI) berstatus rancangan.
 
@@ -23,7 +22,7 @@ Prosedur pada dokumen ini belum dijalankan di server publik. Bagian yang bergant
 | 6. Deploy rutin | Manual: terverifikasi lokal. Job otomatis: rancangan |
 | 7. Migrasi produksi | Terverifikasi lokal |
 | 8. Backup dan restore | Terverifikasi lokal (24 Des 2026) |
-| 9. Rollback | Belum diuji |
+| 9. Rollback | Terverifikasi lokal (28 Des 2026) |
 | 10. Verifikasi pasca-deploy | Sebagian terverifikasi lokal |
 | 11. Troubleshooting | Berdasarkan pengalaman pengujian lokal |
 
@@ -407,7 +406,7 @@ Backup yang hanya ada di server yang sama ikut hilang bila disk atau server rusa
 
 ## 9. Rollback
 
-Status: belum diuji. Prosedurnya sudah dirancang, tetapi rollback berdasarkan tag membutuhkan dua SHA valid di registry. Pengujian lokal dijadwalkan setelah SHA kedua tersedia.
+Status: terverifikasi lokal pada 28 Desember 2026, untuk kasus A dan kasus B (lihat hasil uji di akhir bagian ini). Belum dijalankan di host publik.
 
 Prinsip: rollback adalah men-deploy ulang SHA sebelumnya. Tidak ada tag `latest`.
 
@@ -434,7 +433,15 @@ Hal yang perlu disiapkan:
 - Jangan menghapus paket atau versi lama di registry; rollback butuh image lama masih ada.
 - Pada deploy pertama tidak ada versi sebelumnya, jadi rollback tidak berlaku.
 
-Rencana pengujian: deploy SHA A, deploy SHA B, rollback ke SHA A dengan `deploy.sh`, lalu pastikan health check lolos, `TAG` kembali ke A, dan data tetap utuh. Ulangi dengan kasus B menggunakan migrasi dummy di lingkungan uji.
+### Hasil uji
+
+Pengujian memakai dua SHA yang sama-sama berhasil melewati pipeline: SHA A sebagai versi lama dan SHA B sebagai versi baru. Isi aplikasi keduanya sama (hanya dokumentasi yang berbeda), tetapi tag image-nya berbeda, sehingga yang diuji adalah mekanisme perpindahan versi dan pemulihan data.
+
+**Kasus A** (28 Desember 2026): stack berjalan di SHA A, sidik jari database diambil, lalu `deploy.sh` memasang SHA B dan kembali memasang SHA A. Hasilnya: `TAG` kembali ke SHA A, semua layanan sehat, health check lolos, sidik jari database identik dengan sebelum deploy, `deploy.sh` mencetak versi sebelumnya dengan benar di kedua langkah, dan lampiran masih dapat dibuka serta diunduh.
+
+**Kasus B** (28 Desember 2026): SHA B dipasang sehingga backup otomatis dibuat sebelum migrasi, lalu sebuah tabel penanda ditulis ke database untuk mensimulasikan data yang masuk setelah deploy. Backup tersebut dipulihkan dengan `restore.sh`, kemudian SHA A dipasang. Hasilnya: tabel penanda hilang, sidik jari database identik dengan keadaan sebelum deploy SHA B, `TAG` kembali ke SHA A, dan lampiran masih dapat dibuka serta diunduh.
+
+Batasan hasil uji: kedua SHA memakai skema database yang sama, sehingga kasus B menguji rantai backup, restore, dan deploy ulang dengan penanda data, bukan perubahan skema sungguhan. Perilaku migrasi yang berhasil dan migrasi yang gagal diuji terpisah (bagian 7). Pengujian di host publik belum dilakukan.
 
 ## 10. Verifikasi pasca-deploy
 
